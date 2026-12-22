@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SafeReturn PWA Icon Generator (192x192 &amp; 512x512)</title>
+    <style>
+        :root {
+            --navy: #102a43;
+            --blue: #146c94;
+            --red: #b71c1c;
+            --bg: #f4f6f8;
+            --border: #d9e2ec;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 2rem 1.25rem;
+            background: var(--bg);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--navy);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .card {
+            max-width: 780px;
+            width: 100%;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.75rem;
+            box-shadow: 0 8px 24px rgba(16, 42, 67, 0.08);
+        }
+        h1 {
+            margin: 0 0 0.4rem;
+            font-size: 1.5rem;
+        }
+        p.sub {
+            margin: 0 0 1.5rem;
+            color: #486581;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .icon-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.9rem;
+        }
+        .icon-box h2 {
+            margin: 0;
+            font-size: 1.05rem;
+        }
+        .icon-box span {
+            font-size: 0.85rem;
+            color: #486581;
+        }
+        canvas {
+            border-radius: 22%;
+            box-shadow: 0 8px 20px rgba(16, 42, 67, 0.22);
+            background: var(--navy);
+        }
+        /* Display 512px canvas neatly scaled on screen while exporting full 512x512 */
+        #canvas512 {
+            width: 192px;
+            height: 192px;
+        }
+        .btn {
+            background: var(--blue);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.7rem 1.2rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.15s ease;
+        }
+        .btn:hover { opacity: 0.92; }
+        .btn-all {
+            background: var(--navy);
+            padding: 0.85rem 1.4rem;
+            font-size: 1rem;
+        }
+        .note {
+            margin-top: 1.25rem;
+            background: #e6f2f8;
+            border-left: 4px solid var(--blue);
+            padding: 0.85rem 1rem;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            color: #102a43;
+            line-height: 1.45;
+        }
+        code {
+            background: rgba(16, 42, 67, 0.08);
+            padding: 0.15rem 0.35rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>SafeReturn PWA Icon Exporter</h1>
+        <p class="sub">
+            Generates opaque, maskable-safe PNG icons using your exact SafeReturn palette (<code>#102a43</code> navy, <code>#146c94</code> blue, and <code>#b71c1c</code> alert red) with safe-zone padding so Android and iOS home-screen masks never clip the shield.
+        </p>
+
+        <div class="icon-grid">
+            <div class="icon-box">
+                <h2>192 &times; 192 px</h2>
+                <span>Standard Home Screen Icon</span>
+                <canvas id="canvas192" width="192" height="192"></canvas>
+                <button class="btn" onclick="downloadIcon('canvas192', 'icon-192.png')">Download icon-192.png</button>
+            </div>
+
+            <div class="icon-box">
+                <h2>512 &times; 512 px</h2>
+                <span>High-Res Splash &amp; Store Icon</span>
+                <canvas id="canvas512" width="512" height="512"></canvas>
+                <button class="btn" onclick="downloadIcon('canvas512', 'icon-512.png')">Download icon-512.png</button>
+            </div>
+        </div>
+
+        <button class="btn btn-all" onclick="downloadBoth()">Download Both Icons (icon-192.png &amp; icon-512.png)</button>
+
+        <div class="note">
+            <strong>Where to put these files:</strong> Upload both <code>icon-192.png</code> and <code>icon-512.png</code> directly into the root folder of your <code>juandalynl-eng/safereturn</code> GitHub repository alongside <code>index.html</code>, <code>manifest.json</code>, and <code>sw.js</code>.
+        </div>
+    </div>
+
+    <script>
+        function drawSafeReturnIcon(canvas) {
+            const ctx = canvas.getContext('2d');
+            const s = canvas.width; // 192 or 512
+
+            // 1. Solid full-bleed navy background (#102a43) - maskable-ready
+            const bgGrad = ctx.createLinearGradient(0, 0, s, s);
+            bgGrad.addColorStop(0, '#102a43');
+            bgGrad.addColorStop(1, '#091929');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, s, s);
+
+            // Subtle inner ring inside safe zone (80% center area)
+            ctx.save();
+            ctx.strokeStyle = 'rgba(20, 108, 148, 0.45)';
+            ctx.lineWidth = s * 0.018;
+            ctx.beginPath();
+            ctx.arc(s * 0.5, s * 0.5, s * 0.37, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. Center Shield Emblem (sized strictly inside center 68% safe zone)
+            const cx = s * 0.5;
+            const topY = s * 0.21;
+            const botY = s * 0.79;
+            const halfW = s * 0.24;
+            const midY = s * 0.48;
+
+            function traceShieldPath() {
+                ctx.beginPath();
+                ctx.moveTo(cx, topY);
+                ctx.quadraticCurveTo(cx + halfW * 0.55, topY + s * 0.045, cx + halfW, topY + s * 0.055);
+                ctx.lineTo(cx + halfW, midY);
+                ctx.bezierCurveTo(
+                    cx + halfW, s * 0.65,
+                    cx + halfW * 0.45, s * 0.74,
+                    cx, botY
+                );
+                ctx.bezierCurveTo(
+                    cx - halfW * 0.45, s * 0.74,
+                    cx - halfW, s * 0.65,
+                    cx - halfW, midY
+                );
+                ctx.lineTo(cx - halfW, topY + s * 0.055);
+                ctx.quadraticCurveTo(cx - halfW * 0.55, topY + s * 0.045, cx, topY);
+                ctx.closePath();
+            }
+
+            // Shield fill (#146c94) + crisp white border
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+            ctx.shadowBlur = s * 0.04;
+            ctx.shadowOffsetY = s * 0.015;
+            traceShieldPath();
+            ctx.fillStyle = '#146c94';
+            ctx.fill();
+            ctx.restore();
+
+            traceShieldPath();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = s * 0.026;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // 3. Bold White "SR" Monogram inside the shield
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${Math.round(s * 0.21)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('SR', cx, s * 0.485);
+
+            // 4. Alert-Red Emergency Beacon Dot at Top-Right of Shield (#b71c1c)
+            const badgeX = cx + halfW * 0.88;
+            const badgeY = topY + s * 0.07;
+            const badgeR = s * 0.068;
+
+            ctx.beginPath();
+            ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
+            ctx.fillStyle = '#b71c1c';
+            ctx.fill();
+            ctx.lineWidth = s * 0.018;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            // White plus cross inside red beacon
+            ctx.fillStyle = '#ffffff';
+            const crossLen = badgeR * 0.95;
+            const crossThick = badgeR * 0.32;
+            ctx.fillRect(badgeX - crossLen / 2, badgeY - crossThick / 2, crossLen, crossThick);
+            ctx.fillRect(badgeX - crossThick / 2, badgeY - crossLen / 2, crossThick, crossLen);
+        }
+
+        function downloadIcon(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function downloadBoth() {
+            downloadIcon('canvas192', 'icon-192.png');
+            setTimeout(() => downloadIcon('canvas512', 'icon-512.png'), 250);
+        }
+
+        // Render both icons on load
+        drawSafeReturnIcon(document.getElementById('canvas192'));
+        drawSafeReturnIcon(document.getElementById('canvas512'));
+    </script>
+</body>
+</html>
